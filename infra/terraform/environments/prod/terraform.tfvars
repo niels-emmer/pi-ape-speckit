@@ -74,6 +74,22 @@ monitoring_config = {
   log_analytics_workspace_id = null
 }
 
+policy_config = {
+  enable                   = true
+  initiative_name          = "platform-baseline-prod"
+  initiative_display_name  = "Platform Baseline (prod)"
+  assignment_name          = "platform-baseline-prod"
+  assignment_display_name  = "Platform Baseline Assignment (prod)"
+  allowed_locations        = ["eastus2", "global"]
+  required_tags            = ["environment", "managed_by", "workload"]
+  allowed_public_ip_names  = ["afw-prod-hub-pip", "bas-prod-hub-pip"]
+  allowed_locations_effect = "Deny"
+  required_tags_effect     = "Deny"
+  public_ip_effect         = "Deny"
+  diagnostic_effect        = "Disabled"
+  enforce                  = true
+}
+
 spokes = [
   {
     name                       = "vnet-prod-corp"

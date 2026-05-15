@@ -2,10 +2,10 @@
   "name": "pi-ape-speckit",
   "version": "0.1.0",
   "private": true,
-  "description": "Platform engineering project initialized with pi specs tooling.",
-  "license": "UNLICENSED",
+  "description": "Spec-driven Azure platform engineering starter repository with checked-in specs and Terraform/OpenTofu-compatible infrastructure.",
+  "license": "MIT",
   "dependencies": {
-    "@capyup/pi-specs": "latest",
-    "@ifi/pi-spec": "latest"
+    "@capyup/pi-specs": "0.1.16",
+    "@ifi/pi-spec": "0.5.1"
   }
 }

@@ -1,0 +1,96 @@
+name: terraform-governance
+
+on:
+  pull_request:
+    paths:
+      - "infra/terraform/**"
+      - "governance/**"
+      - ".github/workflows/terraform-governance.yml"
+      - "AGENTS.md"
+      - "README.md"
+      - ".specify/**"
+  push:
+    branches:
+      - main
+    paths:
+      - "infra/terraform/**"
+      - ".github/workflows/terraform-governance.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: terraform-validate-${{ matrix.environment }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        environment:
+          - dev
+          - prod
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+
+      - name: Terraform fmt
+        run: terraform fmt -check -recursive infra/terraform
+
+      - name: Init bootstrap stack (backend disabled)
+        run: terraform -chdir=infra/terraform/bootstrap-state init -backend=false
+
+      - name: Validate bootstrap stack
+        run: terraform -chdir=infra/terraform/bootstrap-state validate
+
+      - name: Init ${{ matrix.environment }} environment (backend disabled)
+        run: terraform -chdir=infra/terraform/environments/${{ matrix.environment }} init -backend=false
+
+      - name: Validate ${{ matrix.environment }} environment
+        run: terraform -chdir=infra/terraform/environments/${{ matrix.environment }} validate
+
+  tflint:
+    name: tflint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+
+      - name: Setup TFLint
+        uses: terraform-linters/setup-tflint@v4
+
+      - name: Init TFLint
+        working-directory: infra/terraform
+        run: tflint --init
+
+      - name: Run TFLint recursively
+        working-directory: infra/terraform
+        run: tflint --recursive
+
+  checkov:
+    name: checkov-advisory
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run Checkov (advisory during baseline adoption)
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: infra/terraform
+          framework: terraform
+          quiet: true
+          compact: true
+          soft_fail: true

@@ -1,9 +1,9 @@
 # Implementation Plan: [FEATURE]
 
 **Branch**: `[###-feature-name]` | **Date**: [DATE] | **Spec**: [link]
-**Input**: Feature specification from `/specs/[###-feature-name]/spec.md`
+**Input**: Native `/spec:*` feature specification from `/specs/[###-feature-name]/spec.md`, or the repo's primary checked-in platform spec artifacts when that workflow is in use.
 
-**Note**: This template is filled in by the `/speckit.plan` command. See `.specify/templates/plan-template.md` for the execution workflow.
+**Note**: This template belongs to the native `.specify/` scaffold. In this repository, the primary checked-in platform workflow usually uses `PRODUCT.md`, `TECH.md`, and `MILESTONES.md` under `specs/YYYY-MM-DD-kebab-feature/`. Adapt this template to the artifact model that actually exists instead of assuming `spec.md`-style files are present.
 
 ## Summary
 
@@ -27,24 +27,75 @@
 **Constraints**: [domain-specific, e.g., <200ms p95, <100MB memory, offline-capable or NEEDS CLARIFICATION]  
 **Scale/Scope**: [domain-specific, e.g., 10k users, 1M LOC, 50 screens or NEEDS CLARIFICATION]
 
+## Azure Best Practice Alignment
+
+<!--
+  ACTION REQUIRED: For Azure-impacting work, map the design to the relevant
+  Azure Well-Architected Framework pillars and cite the Microsoft guidance that
+  materially shaped the approach. Use N/A only with a clear justification.
+-->
+
+**Relevant Guidance**: [e.g., Azure Well-Architected Framework, CAF, Azure Architecture Center, Microsoft Learn links]
+
+### Security
+
+[Identity model, least privilege, network exposure, secrets handling, policy guardrails]
+
+### Reliability
+
+[Failure domains, state/recovery, blast radius, rollout/rollback, dependency resilience]
+
+### Cost Optimization
+
+[SKU strategy, lower-environment posture, cost hotspots, budgets/alerts, optional components]
+
+### Operational Excellence
+
+[Deployment workflow, diagnostics, ownership, runbooks, validation and audit evidence]
+
+### Performance Efficiency
+
+[Scale assumptions, SKU/performance rationale, quotas, service limits, future growth path]
+
+### Runtime Governance
+
+[Azure Policy controls, CI/static analysis gates, exception process, required approvals]
+
 ## Constitution Check
 
 _GATE: Must pass before Phase 0 research. Re-check after Phase 1 design._
 
-[Gates determined based on constitution file]
+- [ ] `PRODUCT.md` defines numbered, testable invariants for every Azure resource or platform behavior in scope.
+- [ ] `TECH.md` includes both `Cloud Risk Assessment` and `Azure Best Practice Alignment`.
+- [ ] The relevant WAF pillars are addressed with evidence or an explicit N/A rationale.
+- [ ] Build-time validation commands and evidence are defined (`fmt`, `init`, `validate`, `plan`, plus lint/static analysis as needed).
+- [ ] Runtime controls are identified (Azure Policy, RBAC, diagnostics, monitoring, tagging, networking guardrails).
+- [ ] Any exception includes rationale, compensating controls, approver, and review/expiry date.
 
 ## Project Structure
 
 ### Documentation (this feature)
 
 ```text
+# Native `/spec:*` flow
 specs/[###-feature]/
-├── plan.md              # This file (/speckit.plan command output)
-├── research.md          # Phase 0 output (/speckit.plan command)
-├── data-model.md        # Phase 1 output (/speckit.plan command)
-├── quickstart.md        # Phase 1 output (/speckit.plan command)
-├── contracts/           # Phase 1 output (/speckit.plan command)
-└── tasks.md             # Phase 2 output (/speckit.tasks command - NOT created by /speckit.plan)
+├── spec.md
+├── plan.md              # This file when using the native planning scaffold
+├── research.md          # Optional Phase 0 output
+├── data-model.md        # Optional Phase 1 output
+├── quickstart.md        # Optional Phase 1 output
+├── contracts/           # Optional Phase 1 output
+└── tasks.md             # Typically created after planning
+```
+
+For this repository's primary platform workflow, the equivalent checked-in artifacts are usually:
+
+```text
+specs/YYYY-MM-DD-kebab-feature/
+├── PRODUCT.md
+├── TECH.md
+├── MILESTONES.md
+└── research/
 ```
 
 ### Source Code (repository root)

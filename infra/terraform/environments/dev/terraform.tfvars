@@ -74,6 +74,22 @@ monitoring_config = {
   log_analytics_workspace_id = null
 }
 
+policy_config = {
+  enable                   = true
+  initiative_name          = "platform-baseline-dev"
+  initiative_display_name  = "Platform Baseline (dev)"
+  assignment_name          = "platform-baseline-dev"
+  assignment_display_name  = "Platform Baseline Assignment (dev)"
+  allowed_locations        = ["eastus", "global"]
+  required_tags            = ["environment", "managed_by", "workload"]
+  allowed_public_ip_names  = ["afw-dev-hub-pip", "bas-dev-hub-pip"]
+  allowed_locations_effect = "Deny"
+  required_tags_effect     = "Deny"
+  public_ip_effect         = "Deny"
+  diagnostic_effect        = "Disabled"
+  enforce                  = true
+}
+
 spokes = [
   {
     name                       = "vnet-dev-shared"
