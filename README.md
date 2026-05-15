@@ -14,6 +14,7 @@ Today, the repository contains:
 - persona and workflow rules in `AGENTS.md`
 - a first feature spec for **Core Hub-and-Spoke Networking** under `specs/`
 - an initial **Terraform/OpenTofu** implementation skeleton under `infra/terraform/`
+- checked-in Azure governance references, review checklists, and control matrices under `governance/`
 
 This project is currently focused on Azure landing zone networking, but the repo structure and workflow
 are intended to support broader platform engineering work over time.
@@ -25,11 +26,19 @@ The repo currently reflects the following truths:
 - The target architecture is a **traditional hub-and-spoke Azure landing zone baseline**.
 - The implementation direction is **Terraform/OpenTofu-compatible HCL**, with remote state in Azure Blob
   Storage.
-- The checked-in Terraform skeleton has been scaffolded and validated locally with:
+- The checked-in Terraform/OpenTofu code has been validated locally with:
   - `terraform fmt -check -recursive infra/terraform`
-  - `terraform validate` for `infra/terraform/environments/dev`
-  - `terraform validate` for `infra/terraform/environments/prod`
-- The stack has **not** yet been fully planned or applied against a real Azure environment from this repo.
+  - `terraform -chdir=infra/terraform/bootstrap-state validate`
+  - `terraform -chdir=infra/terraform/environments/dev validate`
+  - `terraform -chdir=infra/terraform/environments/prod validate`
+- A GitHub Actions workflow is checked in for Terraform validation, TFLint, and advisory Checkov review,
+  but this README does **not** assert that those checks have already run successfully in GitHub for a real
+  PR.
+- The repo now includes a subscription-level Azure Policy baseline module and example environment inputs,
+  but the stack has **not** yet been fully planned or applied against a real Azure environment from this
+  repo.
+- The recommended first release posture is a **starter / baseline scaffold** until live Azure execution
+  evidence is attached.
 - The original Bicep-era validation gate `az deployment sub validate` is **not** the completion gate for
   this implementation anymore.
 
@@ -37,6 +46,8 @@ The repo currently reflects the following truths:
 
 ```text
 .
+├── .github/
+│   └── workflows/
 ├── AGENTS.md
 ├── README.md
 ├── .specify/
@@ -49,6 +60,15 @@ The repo currently reflects the following truths:
 │       ├── TECH.md
 │       ├── MILESTONES.md
 │       └── research/
+├── governance/
+│   ├── README.md
+│   ├── azure-platform-review-checklist.md
+│   ├── azure-control-matrix.md
+│   ├── azure-policy-baseline.md
+│   └── release-readiness-v0.1.0.md
+├── docs/
+│   ├── quickstart-dev.md
+│   └── releases/
 └── infra/
     └── terraform/
         ├── README.md
@@ -88,8 +108,9 @@ The current spec set makes the following design choices.
 
 - All non-trivial work should follow **Spec -> Plan -> Implement -> Audit**
 - Every Azure resource must be represented in `PRODUCT.md` as a **testable invariant**
-- `TECH.md` is the implementation plan and risk record
+- `TECH.md` is the implementation plan, risk record, and Azure best-practice alignment record
 - `MILESTONES.md` is the execution and decision log
+- Build-time checks and runtime policy expectations should be defined before implementation begins
 
 ## How to use this repo
 
@@ -112,11 +133,28 @@ In practice:
 For the active feature, look in:
 
 - `specs/<feature>/PRODUCT.md` — what the platform capability provides
-- `specs/<feature>/TECH.md` — how it will be implemented
+- `specs/<feature>/TECH.md` — how it will be implemented and how it aligns to Azure best practices
 - `specs/<feature>/research/` — evidence that shaped the design
 - `specs/<feature>/MILESTONES.md` — design and implementation history
 
-### 3. Work with the Terraform/OpenTofu modules
+### 3. Use the governance baseline
+
+The repo now includes checked-in governance support under `governance/`:
+
+- `governance/azure-platform-review-checklist.md` — design, implementation, and release review checklist
+- `governance/azure-control-matrix.md` — design/build/runtime control mapping with evidence expectations
+- `governance/azure-policy-baseline.md` — initial Azure Policy initiative scope and exemption model
+- `governance/release-readiness-v0.1.0.md` — current first-release readiness checklist and outstanding blockers
+
+Use these artifacts to keep spec review, CI, runtime controls, and release posture aligned.
+
+### 4. Use the quickstart and release docs
+
+- `docs/quickstart-dev.md` — shortest honest path to a real `dev` plan/apply exercise
+- `docs/releases/v0.1.0.md` — draft release notes for the first tag
+- `CHANGELOG.md` — release history and known limitations
+
+### 5. Work with the Terraform/OpenTofu modules
 
 The current infrastructure layout is:
 
@@ -136,18 +174,21 @@ The root modules compose:
 - peerings
 - route tables
 - optional diagnostics
+- optional subscription-level Azure Policy baseline assignment
 
-### 4. Choose your CLI
+### 6. Choose your CLI
 
 The technical design is **OpenTofu-first** in intent, but the checked-in configuration is intentionally
 Terraform-compatible.
 
 Important truth for this repository environment:
 
-- the skeleton was validated locally with **Terraform**, because Terraform is currently installed here
-- if your team standardizes on **OpenTofu**, you can generally substitute `tofu` for `terraform`
+- the checked-in examples and local validation in this repo were run with **Terraform**
+- the checked-in CI workflow also uses **Terraform** today
+- if your team standardizes on **OpenTofu**, you can generally substitute `tofu` for `terraform`, but
+  you should prove that in your own environment before treating it as operationally equivalent
 
-### 5. Configure backend and variables
+### 7. Configure backend and variables
 
 Before planning or applying an environment:
 
@@ -169,15 +210,15 @@ Use the workflow below for any substantial platform change.
 3. **Write or refine `PRODUCT.md`**
    - define the platform behavior as numbered, testable invariants
 4. **Write or refine `TECH.md`**
-   - define implementation structure, risks, validation, and rollout
+   - define implementation structure, Azure WAF alignment, risks, validation, and rollout
 5. **Review and approve the spec**
    - do not implement from an unreviewed technical direction
 6. **Implement from the approved spec**
    - keep code, spec, and milestones aligned
 7. **Validate**
-   - for this Terraform/OpenTofu stack, the completion gate is formatting, init, validation, and plan
+   - for this Terraform/OpenTofu stack, the completion gate is formatting, init, validation, plan review, and static analysis
 8. **Audit**
-   - use audit-oriented review to catch drift between behavior, design, and implementation
+   - use audit-oriented review plus Azure Policy compliance checks to catch drift between behavior, design, and implementation
 
 ### Useful pi commands
 
@@ -208,8 +249,11 @@ If your pi session has the packages loaded, these are the main workflows to use.
 
 ### What “done” means for the current Terraform/OpenTofu implementation
 
-For this repository's current infrastructure direction, do **not** treat the work as complete until the
-chosen environment passes the following gate:
+Treat completion as **layered**, not as a single command.
+
+#### Local configuration gate
+
+At minimum, the checked-in Terraform/OpenTofu configuration should pass:
 
 ```bash
 terraform fmt -check -recursive infra/terraform
@@ -219,6 +263,21 @@ terraform -chdir=infra/terraform/environments/<env> plan -var-file=terraform.tfv
 ```
 
 If using OpenTofu, replace `terraform` with `tofu`.
+
+#### Governance gate
+
+Before you treat an environment change as ready for approval, also expect:
+
+- CI checks for formatting, initialization, validation, and lint/static analysis
+- reviewed plan output
+- checked-in spec and milestone alignment
+- documented exceptions, if any
+
+#### Live Azure gate
+
+This repo does **not** yet claim that the stack or policy baseline has passed a real Azure plan/apply
+cycle from these checked-in environment roots. For rollout confidence, you still need environment-specific
+plan review, apply approval, and Azure-side smoke checks/policy compliance review.
 
 ## Example operating commands
 

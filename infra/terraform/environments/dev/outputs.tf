@@ -37,3 +37,13 @@ output "dns_resolver_id" {
   value       = try(module.dns_resolver[0].resolver_id, null)
   description = "Private DNS Resolver ID when created."
 }
+
+output "policy_baseline_initiative_id" {
+  value       = try(module.policy_baseline[0].initiative_id, null)
+  description = "Azure Policy initiative ID when the policy baseline is enabled."
+}
+
+output "policy_baseline_assignment_id" {
+  value       = try(module.policy_baseline[0].assignment_id, null)
+  description = "Azure Policy assignment ID when the policy baseline is enabled."
+}

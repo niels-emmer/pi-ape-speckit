@@ -5,7 +5,7 @@ description: "Task list template for feature implementation"
 # Tasks: [FEATURE NAME]
 
 **Input**: Design documents from `/specs/[###-feature-name]/`
-**Prerequisites**: plan.md (required), spec.md (required for user stories), research.md, data-model.md, contracts/
+**Prerequisites**: Use the artifact set that actually exists. In the native `/spec:*` flow this usually means `plan.md`, `spec.md`, optional `research.md`, `data-model.md`, and `contracts/`. In this repo's primary platform workflow it usually means `PRODUCT.md`, `TECH.md`, `MILESTONES.md`, and optional `research/`.
 
 **Tests**: The examples below include test tasks. Tests are OPTIONAL - only include them if explicitly requested in the feature specification.
 
@@ -29,10 +29,10 @@ description: "Task list template for feature implementation"
   IMPORTANT: The tasks below are SAMPLE TASKS for illustration purposes only.
 
   The /speckit.tasks command MUST replace these with actual tasks based on:
-  - User stories from spec.md (with their priorities P1, P2, P3...)
-  - Feature requirements from plan.md
-  - Entities from data-model.md
-  - Endpoints from contracts/
+  - User stories or numbered behaviors from the governing spec artifacts
+  - Feature requirements from the governing design artifact (`plan.md` or `TECH.md`)
+  - Entities from supporting design docs such as `data-model.md` when present
+  - Contracts or interface docs when present
 
   Tasks MUST be organized by user story so each story can be:
   - Implemented independently
@@ -154,7 +154,7 @@ Examples of foundational tasks (adjust based on your project):
 - [ ] TXXX Performance optimization across all stories
 - [ ] TXXX [P] Additional unit tests (if requested) in tests/unit/
 - [ ] TXXX Security hardening
-- [ ] TXXX Run quickstart.md validation
+- [ ] TXXX Run the agreed validation or smoke-check workflow for the artifact set in use
 
 ---
 

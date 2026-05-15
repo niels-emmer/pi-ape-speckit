@@ -8,13 +8,18 @@ Research:
 
 ## Context
 
-Current repository state is intentionally minimal:
+Current repository state is intentionally lightweight but governed:
 
 - `AGENTS.md` defines the `PlatformArchitect` persona and requires the `Spec -> Plan -> Implement -> Audit`
-  lifecycle, PRODUCT invariants for every Azure resource, and a `Cloud Risk Assessment` section in `TECH.md`.
-- `package.json` installs `@capyup/pi-specs` and `@ifi/pi-spec`, but the repository does not yet contain
-  any Azure infrastructure source files.
-- `.specify/` contains the spec workflow scaffold for future implementation work.
+  lifecycle, PRODUCT invariants for every Azure resource, and both `Cloud Risk Assessment` and
+  `Azure Best Practice Alignment` sections in `TECH.md`.
+- `package.json` installs `@capyup/pi-specs` and `@ifi/pi-spec`, and the repository now includes an
+  initial Terraform/OpenTofu implementation skeleton under `infra/terraform/`.
+- `.specify/` contains the spec workflow scaffold, while `governance/` contains review checklists,
+  control mappings, and the initial Azure Policy baseline.
+- `infra/terraform/modules/policy_baseline/` now implements the first subscription-level runtime policy
+  baseline in code, but this spec does **not** claim that those policy definitions or assignments have
+  already been proven by live Azure apply from this repo.
 
 The product behavior remains the same: traditional hub-and-spoke Azure Landing Zone networking with a
 platform-owned hub, parameterized spokes, centralized routing, and centralized DNS. What changes in this
@@ -24,6 +29,65 @@ This decision supersedes the previous Bicep-first assumption. The acceptance gat
 **OpenTofu/Terraform validation and plan review**, not `az deployment sub validate`. The implementation
 plan below uses **OpenTofu as the default CLI** with a Terraform-compatible HCL layout. If teams prefer
 Terraform, they should be able to use the same configuration with equivalent commands.
+
+## Azure Best Practice Alignment
+
+### Security
+
+- Prefer Microsoft Entra ID-backed authentication for Terraform/OpenTofu backend access and operational
+  access; do not rely on checked-in storage keys or long-lived secrets.
+- Keep shared network security controls centralized in the hub via Azure Firewall rather than letting
+  each spoke define ad hoc egress patterns.
+- Preserve workload isolation by placing shared services in the hub and by avoiding direct spoke-to-spoke
+  peerings.
+- Treat diagnostics, tagging, RBAC, and runtime policy as required controls rather than optional review
+  reminders.
+
+### Reliability
+
+- Isolate state by environment and backend key so lower and higher environments do not share mutable
+  state.
+- Keep the hub design additive: spokes can be added later without requiring destructive replacement of
+  the hub or previously deployed spokes.
+- Reserve `GatewaySubnet` and compatible peering flags now so later hybrid connectivity does not force a
+  redesign of the core topology.
+- Use variable validation, plan review, and post-apply smoke checks to catch overlapping address spaces,
+  Azure reserved subnet misuse, and dependency-order issues before they become outages.
+
+### Cost Optimization
+
+- Lower environments can omit or reduce optional components such as DDoS association or diagnostics
+  destinations when those costs are not justified yet.
+- Environment-root modules make it easier to tune lower-cost and higher-cost variants without hiding the
+  cost tradeoffs in conditional sprawl.
+- Keep Private DNS zone inventory curated and parameter-driven so the baseline only deploys the zones it
+  actually needs.
+
+### Operational Excellence
+
+- Keep the spec, implementation, milestones, governance checklist, and CI workflow checked in together so
+  the review process is reproducible.
+- Use `fmt`, `init`, `validate`, and reviewed `plan` output as the core environment rollout gate, while
+  also keeping CI lint/static-analysis checks aligned with the same design intent.
+- Require `Cloud Risk Assessment`, `Azure Best Practice Alignment`, and policy expectations to be updated
+  whenever the design changes materially.
+- Distinguish between controls that are checked into the repo, controls that are enforced in CI, and
+  controls that have actually been exercised in a live Azure environment.
+
+### Performance Efficiency
+
+- Use modular, environment-rooted HCL so the baseline can scale from zero spokes to multiple spokes
+  without rewriting the orchestration model.
+- Keep service choices explicit and parameter-driven so SKU and feature decisions can be revisited as the
+  platform grows.
+- Record quota, region, and service-limit assumptions during design review so expansion work starts from
+  known constraints rather than trial-and-error.
+
+### Runtime Governance
+
+- Back the checked-in design and CI controls with Azure Policy guardrails for locations, tags,
+  diagnostics, and public exposure.
+- Treat policy exemptions as time-bound design exceptions with rationale, approver, and review date.
 
 ## Proposed changes
 
@@ -67,7 +131,8 @@ infra/
     │   ├── route_tables/
     │   ├── spoke_network/
     │   ├── vnet_peering/
-    │   └── diagnostics/
+    │   ├── diagnostics/
+    │   └── policy_baseline/
     ├── environments/
     │   ├── dev/
     │   │   ├── backend.hcl
@@ -155,6 +220,12 @@ resources.
 Associate diagnostic settings when a monitoring destination is provided. The module should be optional so
 lower environments can avoid hard dependencies on observability infrastructure not yet present.
 
+#### `modules/policy_baseline`
+
+Create and assign a subscription-level Azure Policy initiative that captures the first runtime guardrails
+for the platform subscription, including allowed locations, required tags, approved public IP names, and
+optional audit of diagnostics on selected shared network resource types.
+
 ### 5. Input model
 
 Each environment root module should expose variables equivalent to the earlier Bicep shape:
@@ -174,6 +245,14 @@ Each environment root module should expose variables equivalent to the earlier B
 - `monitoring_config`
   - `log_analytics_workspace_id`
   - `enable_diagnostics`
+- `policy_config`
+  - `enable`
+  - `initiative_name`
+  - `assignment_name`
+  - `allowed_locations`
+  - `required_tags`
+  - `allowed_public_ip_names`
+  - policy effect overrides for locations, tags, public IPs, and diagnostics audit
 - `spokes`
   - `name`
   - `address_space`
@@ -258,21 +337,22 @@ Equivalent Terraform commands are acceptable if the project standardizes on `ter
 
 Planned validation must map back to `PRODUCT.md` behaviors.
 
-**Completion gate for this spec**: do not mark implementation complete until the environment root module
-passes formatting, initialization, validation, and plan generation with the approved variable file using
-OpenTofu or Terraform.
+**Completion gate for this spec**: do not mark an environment rollout complete until the environment root
+module passes formatting, initialization, validation, and plan generation with the approved variable file
+using OpenTofu or Terraform, and until the reviewed change has gone through the expected CI/static-analysis
+and post-apply verification steps for the target environment.
 
 - Behavior #1, #2, #3, #4, #11, #12: `tofu validate` and `tofu plan` against an environment root module
   and `terraform.tfvars` file confirm configuration shape, input completeness, and the dependency graph.
 - Behavior #5 and #8: review plan output for route tables, peering properties, and gateway-related flags,
   then verify the generated topology from deployed Azure resources once implementation exists.
 - Behavior #6: validate creation of DNS resolver resources, private DNS zones, and virtual network links.
-- Behavior #9 and #10: validate optional diagnostics wiring and required tag propagation through plan
-  output and post-apply Azure inspection.
+- Behavior #9 and #10: validate optional diagnostics wiring, required tag propagation, and policy
+  baseline inputs through plan output and post-apply Azure inspection.
 - Behavior #13: use variable validation, resource preconditions where useful, and plan-time review to
   catch invalid parameter combinations before apply.
 
-Expected commands for implementation completion:
+Expected commands for the local configuration gate:
 
 ```bash
 tofu fmt -check -recursive infra/terraform
@@ -292,6 +372,9 @@ terraform -chdir=infra/terraform/environments/<env> plan \
   -var-file=terraform.tfvars \
   -out=core-hub-spoke.tfplan
 ```
+
+A checked-in CI workflow should also cover backend-disabled initialization, validation, linting, and
+advisory static analysis, but that CI presence alone is not proof of live Azure correctness.
 
 Post-apply validation should include Azure-side smoke checks such as:
 

@@ -104,6 +104,56 @@ variable "monitoring_config" {
   description = "Diagnostics configuration."
 }
 
+variable "policy_config" {
+  type = object({
+    enable                   = bool
+    initiative_name          = string
+    initiative_display_name  = string
+    assignment_name          = string
+    assignment_display_name  = string
+    allowed_locations        = list(string)
+    required_tags            = list(string)
+    allowed_public_ip_names  = optional(list(string), [])
+    allowed_locations_effect = optional(string, "Deny")
+    required_tags_effect     = optional(string, "Deny")
+    public_ip_effect         = optional(string, "Deny")
+    diagnostic_effect        = optional(string, "Disabled")
+    diagnostic_target_resource_types = optional(list(string), [
+      "Microsoft.Network/azureFirewalls",
+      "Microsoft.Network/firewallPolicies",
+      "Microsoft.Network/bastionHosts",
+      "Microsoft.Network/privateDnsResolvers",
+      "Microsoft.Network/privateDnsZones",
+      "Microsoft.Network/routeTables",
+      "Microsoft.Network/virtualNetworks"
+    ])
+    enforce    = optional(bool, true)
+    not_scopes = optional(list(string), [])
+  })
+  description = "Optional Azure Policy baseline assignment configuration for the target subscription."
+  default     = null
+
+  validation {
+    condition     = var.policy_config == null || contains(["Audit", "Deny", "Disabled"], try(var.policy_config.allowed_locations_effect, "Deny"))
+    error_message = "policy_config.allowed_locations_effect must be Audit, Deny, or Disabled."
+  }
+
+  validation {
+    condition     = var.policy_config == null || contains(["Audit", "Deny", "Disabled"], try(var.policy_config.required_tags_effect, "Deny"))
+    error_message = "policy_config.required_tags_effect must be Audit, Deny, or Disabled."
+  }
+
+  validation {
+    condition     = var.policy_config == null || contains(["Audit", "Deny", "Disabled"], try(var.policy_config.public_ip_effect, "Deny"))
+    error_message = "policy_config.public_ip_effect must be Audit, Deny, or Disabled."
+  }
+
+  validation {
+    condition     = var.policy_config == null || contains(["AuditIfNotExists", "Disabled"], try(var.policy_config.diagnostic_effect, "Disabled"))
+    error_message = "policy_config.diagnostic_effect must be AuditIfNotExists or Disabled."
+  }
+}
+
 variable "spokes" {
   type = list(object({
     name                       = string

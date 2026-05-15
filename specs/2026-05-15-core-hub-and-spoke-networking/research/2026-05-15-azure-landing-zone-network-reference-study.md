@@ -1,8 +1,19 @@
 # Research: Azure Landing Zone Hub-and-Spoke Reference Study
 
+> **Historical note**
+> This document is preserved as the **initial pre-pivot research snapshot** for the feature.
+> Its Bicep-oriented validation conclusions were later superseded for implementation direction by:
+> - `specs/2026-05-15-core-hub-and-spoke-networking/research/2026-05-15-terraform-opentofu-pivot.md`
+> - `specs/2026-05-15-core-hub-and-spoke-networking/TECH.md`
+>
+> Treat the content below as decision history and supporting evidence for the original branch of analysis,
+> **not** as the current IaC or validation standard for this repository.
+
 ## Purpose
 
-Establish an evidence-based baseline for a first implementation of **Core Hub-and-Spoke Networking** in an Azure Landing Zone, with emphasis on shared connectivity services, spoke isolation, DNS/Private Link patterns, and a validation path compatible with `az deployment sub validate`.
+Establish the initial evidence-based baseline that first shaped **Core Hub-and-Spoke Networking** in an
+Azure Landing Zone, with emphasis on shared connectivity services, spoke isolation, DNS/Private Link
+patterns, and the validation path that was under consideration at the time.
 
 ## Sources
 
@@ -80,11 +91,16 @@ entrypoint and small, testable Bicep modules beneath it.
 
 ## Impact on specs
 
+At the time of this research snapshot, the intended impact was:
+
 - `PRODUCT.md` should describe a platform-owned hub, parameterized spokes, central routing, central DNS,
   optional DDoS association, and safe incremental spoke onboarding.
 - `TECH.md` should choose subscription-scoped Bicep, define a modular `infra/` layout, and make Azure
   Resource Manager deployment history the authoritative state mechanism for v1.
-- Validation must explicitly include `az deployment sub validate` before implementation can be called complete.
+- Validation should explicitly include `az deployment sub validate`.
+
+Those implementation-direction conclusions were later superseded by the Terraform/OpenTofu pivot research
+and the current checked-in `TECH.md`.
 
 ## Remaining uncertainty
 

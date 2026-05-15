@@ -160,3 +160,33 @@ module "diagnostics" {
   target_resource_ids        = local.diagnostics_targets
   log_analytics_workspace_id = var.monitoring_config.log_analytics_workspace_id
 }
+
+module "policy_baseline" {
+  count                    = var.policy_config != null && var.policy_config.enable ? 1 : 0
+  source                   = "../../modules/policy_baseline"
+  subscription_id          = var.subscription_id
+  location                 = var.location
+  initiative_name          = var.policy_config.initiative_name
+  initiative_display_name  = var.policy_config.initiative_display_name
+  assignment_name          = var.policy_config.assignment_name
+  assignment_display_name  = var.policy_config.assignment_display_name
+  allowed_locations        = var.policy_config.allowed_locations
+  required_tag_keys        = var.policy_config.required_tags
+  allowed_public_ip_names  = try(var.policy_config.allowed_public_ip_names, [])
+  allowed_locations_effect = try(var.policy_config.allowed_locations_effect, "Deny")
+  required_tags_effect     = try(var.policy_config.required_tags_effect, "Deny")
+  public_ip_effect         = try(var.policy_config.public_ip_effect, "Deny")
+  diagnostic_effect        = try(var.policy_config.diagnostic_effect, "Disabled")
+  diagnostic_workspace_id  = try(var.monitoring_config.log_analytics_workspace_id, null)
+  diagnostic_target_resource_types = try(var.policy_config.diagnostic_target_resource_types, [
+    "Microsoft.Network/azureFirewalls",
+    "Microsoft.Network/firewallPolicies",
+    "Microsoft.Network/bastionHosts",
+    "Microsoft.Network/privateDnsResolvers",
+    "Microsoft.Network/privateDnsZones",
+    "Microsoft.Network/routeTables",
+    "Microsoft.Network/virtualNetworks"
+  ])
+  enforce    = try(var.policy_config.enforce, true)
+  not_scopes = try(var.policy_config.not_scopes, [])
+}

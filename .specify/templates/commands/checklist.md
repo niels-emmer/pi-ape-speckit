@@ -1,20 +1,27 @@
 ---
 description: Generate a custom checklist for the current feature based on user requirements.
-scripts:
-  sh: scripts/bash/check-prerequisites.sh --json
-  ps: scripts/powershell/check-prerequisites.ps1 -Json
 ---
+
+## Repo Truth
+
+- This repository's primary checked-in platform workflow uses `PRODUCT.md`, `TECH.md`, and
+  `MILESTONES.md`.
+- This checklist template can also be used with the optional native `/spec:*` flow when `spec.md`,
+  `plan.md`, and `tasks.md` exist.
+- This repo does **not** include the helper `scripts/` paths used in some upstream spec-kit examples.
+  Resolve feature paths from checked-in files directly.
 
 ## Checklist Purpose: "Unit Tests for English"
 
-**CRITICAL CONCEPT**: Checklists are **UNIT TESTS FOR REQUIREMENTS WRITING** - they validate the quality, clarity, and completeness of requirements in a given domain.
+**CRITICAL CONCEPT**: Checklists are **UNIT TESTS FOR REQUIREMENTS WRITING**. They validate the quality,
+clarity, and completeness of requirements in a given domain.
 
 **NOT for verification/testing**:
 
 - ❌ NOT "Verify the button clicks correctly"
 - ❌ NOT "Test error handling works"
 - ❌ NOT "Confirm the API returns 200"
-- ❌ NOT checking if code/implementation matches the spec
+- ❌ NOT checking whether code or infrastructure already behaves correctly
 
 **FOR requirements quality validation**:
 
@@ -22,9 +29,7 @@ scripts:
 - ✅ "Is 'prominent display' quantified with specific sizing/positioning?" (clarity)
 - ✅ "Are hover state requirements consistent across all interactive elements?" (consistency)
 - ✅ "Are accessibility requirements defined for keyboard navigation?" (coverage)
-- ✅ "Does the spec define what happens when logo image fails to load?" (edge cases)
-
-**Metaphor**: If your spec is code written in English, the checklist is its unit test suite. You're testing whether the requirements are well-written, complete, unambiguous, and ready for implementation - NOT whether the implementation works.
+- ✅ "Does the spec define what happens when the logo image fails to load?" (edge cases)
 
 ## User Input
 
@@ -36,51 +41,51 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 ## Execution Steps
 
-1. **Setup**: Run `{SCRIPT}` from repo root and parse JSON for FEATURE_DIR and AVAILABLE_DOCS list.
-   - All file paths must be absolute.
-   - For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
+1. **Set up context**
+   - Determine whether the active feature is using native `/spec:*` artifacts or the repo's primary
+     `PRODUCT.md` / `TECH.md` / `MILESTONES.md` workflow.
+   - Resolve absolute paths to the checked-in files that actually exist.
 
-2. **Clarify intent (dynamic)**: Derive up to THREE initial contextual clarifying questions (no pre-baked catalog). They MUST:
-   - Be generated from the user's phrasing + extracted signals from spec/plan/tasks
-   - Only ask about information that materially changes checklist content
-   - Be skipped individually if already unambiguous in `$ARGUMENTS`
-   - Prefer precision over breadth
+2. **Clarify intent dynamically**
+   - Derive up to THREE contextual clarifying questions only when the user's request materially leaves the
+     checklist scope ambiguous.
 
-3. **Understand user request**: Combine `$ARGUMENTS` + clarifying answers:
-   - Derive checklist theme (e.g., security, review, deploy, ux)
-   - Consolidate explicit must-have items mentioned by user
-   - Map focus selections to category scaffolding
-   - Infer any missing context from spec/plan/tasks (do NOT hallucinate)
+3. **Understand the request**
+   - Combine `$ARGUMENTS` and any clarifying answers.
+   - Derive the checklist theme (for example: security, review, deploy, networking, governance).
+   - Use the checked-in artifacts as the source of truth; do not hallucinate missing context.
 
-4. **Load feature context**: Read from FEATURE_DIR:
-   - spec.md: Feature requirements and scope
-   - plan.md (if exists): Technical details, dependencies
-   - tasks.md (if exists): Implementation tasks
+4. **Load feature context**
+   - If using the native scaffold: read `spec.md`, `plan.md`, and `tasks.md` when present.
+   - If using the repo's primary platform workflow: read `PRODUCT.md`, `TECH.md`, and supporting docs such
+     as `MILESTONES.md` or `governance/*.md` when relevant.
 
-5. **Generate checklist** - Create "Unit Tests for Requirements":
-   - Create `FEATURE_DIR/checklists/` directory if it doesn't exist
-   - Generate unique checklist filename:
-     - Use short, descriptive name based on domain (e.g., `ux.md`, `api.md`, `security.md`)
-     - Format: `[domain].md`
-   - Never delete or replace existing checklist content - always preserve and append
-   - Focus every item on requirement quality, not implementation testing
+5. **Generate the checklist**
+   - Create a checklist file in the appropriate checked-in location for the chosen workflow.
+   - Use a short, descriptive filename based on the domain.
+   - Preserve existing checklist content rather than silently replacing it.
+   - Focus every item on requirement quality, not implementation testing.
 
-6. **Structure Reference**: Generate the checklist following the canonical template in `templates/checklist-template.md` for title, meta section, category headings, and ID formatting.
+6. **Structure reference**
+   - Follow the canonical checklist structure from `templates/checklist-template.md`.
+   - Replace scaffold references such as `spec.md` with the actual repo artifacts in use.
 
-7. **Report**: Output full path to checklist file, item count, and summarize whether the run created a new file or appended to an existing one.
+7. **Report**
+   - Output the checklist path, item count, and whether the run created a new file or appended to an
+     existing one.
 
 ## Anti-Examples: What NOT To Do
 
 **❌ WRONG - These test implementation, not requirements:**
 
 ```markdown
-- [ ] CHK001 - Verify landing page displays 3 episode cards [Spec §FR-001]
-- [ ] CHK002 - Test hover states work correctly on desktop [Spec §FR-003]
+- [ ] CHK001 - Verify landing page displays 3 episode cards
+- [ ] CHK002 - Test hover states work correctly on desktop
 ```
 
 **✅ CORRECT - These test requirements quality:**
 
 ```markdown
-- [ ] CHK001 - Are the number and layout of featured episodes explicitly specified? [Completeness, Spec §FR-001]
-- [ ] CHK002 - Are hover state requirements consistently defined for all interactive elements? [Consistency, Spec §FR-003]
+- [ ] CHK001 - Are the number and layout of featured episodes explicitly specified?
+- [ ] CHK002 - Are hover state requirements consistently defined for all interactive elements?
 ```

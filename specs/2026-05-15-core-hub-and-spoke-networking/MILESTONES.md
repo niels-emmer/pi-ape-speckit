@@ -48,3 +48,24 @@ Created the initial `infra/terraform/` layout with remote-state bootstrap files,
 and environment roots for `dev` and `prod`. Verified that `terraform fmt -check -recursive
 infra/terraform` passes and that both environment roots validate successfully with `terraform validate`
 after `init -backend=false`.
+
+### 2026-05-15 18:25:00 - Added Azure governance baseline for specs, CI, and policy
+
+Updated repository governance to align with the Terraform/OpenTofu direction and Azure best-practice
+review. Added a refreshed constitution, Azure WAF-oriented plan guidance, checked-in governance docs,
+an initial CI workflow for Terraform validation/linting/static analysis, and an `Azure Best Practice
+Alignment` section in `TECH.md`.
+
+### 2026-05-15 18:42:00 - Implemented subscription-level Azure Policy baseline module
+
+Added `infra/terraform/modules/policy_baseline/` and wired it into the `dev` and `prod` environment
+roots with example `policy_config` values. The initial baseline now creates a custom initiative and
+subscription assignment for allowed locations, required tags, approved public IP names, and optional
+shared-network diagnostics audit.
+
+### 2026-05-15 19:00:00 - Audited and corrected documentation truth boundaries
+
+Reviewed the repo's human documentation for current-truth accuracy, then patched the `.specify/`
+workflow docs, root README, Terraform README, governance docs, active `TECH.md`, and the superseded
+pre-pivot research note so they distinguish clearly between current repo truth, optional native scaffold
+behavior, historical context, and target-state governance.
