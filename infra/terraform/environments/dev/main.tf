@@ -165,7 +165,6 @@ module "policy_baseline" {
   count                    = var.policy_config != null && var.policy_config.enable ? 1 : 0
   source                   = "../../modules/policy_baseline"
   subscription_id          = var.subscription_id
-  location                 = var.location
   initiative_name          = var.policy_config.initiative_name
   initiative_display_name  = var.policy_config.initiative_display_name
   assignment_name          = var.policy_config.assignment_name

@@ -14,11 +14,6 @@ variable "subscription_id" {
   description = "Target Azure subscription ID where the policy baseline is assigned."
 }
 
-variable "location" {
-  type        = string
-  description = "Azure region for policy assignment metadata when needed."
-}
-
 variable "initiative_name" {
   type        = string
   description = "Name of the custom Azure Policy initiative."
