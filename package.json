@@ -1,0 +1,11 @@
+{
+  "name": "pi-ape-speckit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Platform engineering project initialized with pi specs tooling.",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@capyup/pi-specs": "latest",
+    "@ifi/pi-spec": "latest"
+  }
+}
